@@ -2,12 +2,11 @@
 
 `nightly` is rebuilt, not appended to. Reset to `upstream/main`, merge the members below in this order with `--no-ff`, then commit this file last. This file exists only on `nightly`; drop it before any upstream-facing use.
 
-The 2026-11-28 amendment retains 25 members from the 2026-11-27 replay on `upstream/main` at `48839a34`. The upstream base and retained member pins are those of that replay.
+The 2026-11-28 publication amendment retained 25 members from the replay on `upstream/main` at `48839a34`. The replay on `upstream/main` at `9300aa9d` has 23 members after retiring `scratchpad-close-animation` (#742, `a21c3787`) and `feat/match-is-maximized` (#917, `806b3141`), both merged upstream. Row numbers retain their publication IDs for the conflict recipes.
 
 | #  | Branch                                | PR                    | Owner        | State             | Note                                                                                          |
 | -- | ------------------------------------- | --------------------- | ------------ | ----------------- | --------------------------------------------------------------------------------------------- |
 | 1  | `feat/cli-completions`                | #806                  | `cli`        | merged            | C7 retired at the branch                                                                      |
-| 2  | `scratchpad-close-animation`          | #742                  | `scratchpad` | merged            | uses per-pad backdrop fades                                                                   |
 | 3  | `feat/scratchpad-blur-strength`       | —                     | `scratchpad` | **C15**           | shares `docs/user/animation.md` with 4 and 17                                                 |
 | 4  | `floating-minimize-animation`         | #733                  | `minimize`   | **C1, C2**        | standing resolutions below                                                                    |
 | 5  | `titlebar-adaptive-color`             | #735                  | `titlebar`   | merged            | shares `view_lifecycle.cpp` with 16                                                           |
@@ -27,7 +26,6 @@ The 2026-11-28 amendment retains 25 members from the 2026-11-27 replay on `upstr
 | 19 | `feat/scratchpad-drop-adopt`          | —                     | `scratchpad` | **C11, C14, C15** | stacked on 17; four commits                                                                   |
 | 20 | `fix/tiled-drag-detach-animation`     | —                     | `drag`       | merged            | animates remaining tiles on detach; C16 updates the fixture                                   |
 | 21 | `fix/floating-drag-restore-animation` | —                     | `drag`       | merged            | animates floating restore and preserves scratchpad grab positioning; C16 keeps the snap check |
-| 22 | `feat/match-is-maximized`             | —                     | `rules`      | merged            | matches the scheduled maximized state                                                         |
 | 23 | `feat/window-rule-colors`             | —                     | `rules`      | **C18**           | per-window title-bar colors                                                                   |
 | 24 | `feat/window-rule-appearance`         | —                     | `rules`      | **C18**           | per-window title-bar style and drag opacity                                                   |
 | 25 | `perf/overview-local`                 | —                     | —            | **C19**           | caches overview row mirrors and card layout                                                   |
@@ -146,13 +144,13 @@ Do **not** widen `isCarried()` to cover resizing: it is also the admission and r
 
 Falsification, honestly reported: the drag half is pinned by `scratchpad/drag_pad_actions`; **both resize halves are still unobserved**. Dropping both clauses leaves all 29 of `scratchpad/` and `drag/resize_physics` green, and only `-Werror` notices the orphaned `cursor` local. A usable-area change or a pad-definition reload during a resize grab is not covered anywhere. The follow-up belongs on `feat/resize-physics`.
 
-### C12 — 17/18/19 × `docs/user/scratchpad.md` (historical recipe, clean this round)
+### C12 — 17/18/19 × `docs/user/scratchpad.md` (historical recipe, close-animation now upstream)
 
 All three rewrite the same sentence in `## Visibility and focus`. One sentence must carry the preview-card fade, the backdrop, and the no-gesture case:
 
 > Opening the workspace overview fades every visible scratchpad and its backdrop out inside the workspace preview it covered, over the opening animation, then hides it without removing its stored windows. A gesture that never opens the overview leaves the pad as it was.
 
-### C13 — 2 × 18, `src/workspace/scratchpad.h` (historical recipe, clean this round)
+### C13 — 2 × 18, `src/workspace/scratchpad.h` (historical recipe, close-animation now upstream)
 
 Add/add in the same public and private blocks. Keep row 2's close-snapshot API (`createCloseSnapshotLayer`, `trackCloseSnapshot`, `forgetCloseSnapshot`, `TrackedCloseSnapshot`, `m_trackedCloseSnapshots`) and row 18's overview API (`beginOverviewDismissal`, `commitOverviewDismissal`, `restoreOverviewDismissal`, `hasVisiblePad`, `backdropFadeOn`, `visibleMembersOn`, `OverviewHidden`, `m_overviewHidden`). Both inherit upstream's single `visibleOn(Output*)`, so there is no duplicate accessor this round.
 
@@ -171,7 +169,7 @@ and in `processResizeTile` drop the checks the helper already makes, leaving `gr
 
 ### C15 — refreshed per-pad backdrop state
 
-Keep the close-animation row's `backdropOwner`, `backdropFade` and `retargetFade` APIs. In `updateDimAndBlur`, use that backdrop’s alpha for the fade and apply the configured blur strength separately. Preserve the restore transition parameters and drop-adopt's carried-window flags on `restoreView`. Keep the overview accessor and delegate it to `backdropFade`. Preserve `visibleNameOn` and `isCarried` beside the per-pad fade helpers.
+Keep upstream #742's `backdropOwner`, `backdropFade` and `retargetFade` APIs. In `updateDimAndBlur`, use that backdrop’s alpha for the fade and apply the configured blur strength separately. Preserve the restore transition parameters and drop-adopt's carried-window flags on `restoreView`. Keep the overview accessor and delegate it to `backdropFade`. Preserve `visibleNameOn` and `isCarried` beside the per-pad fade helpers. Upstream #742 now resolves the snapshot fade inside `Workspace::syncCloseSnapshots()`.
 
 ### C16 — drag-animation harness fixtures
 
@@ -185,7 +183,7 @@ The resize-lag member's `docs/design/resize-lag.md` still mentioned the removed 
 
 ### C18 — window-rule color and appearance overrides with adaptive title bars
 
-Keep the resolved per-window palette alongside the adaptive bar color source and contrast sampling; use the palette in all adaptive color decisions and copy it into overview previews. Apply the resolved per-window style to layout, text and sample spans, and copy it into previews. Preserve both sets of rule fields and tests, retain scratchpad card fading, and use per-window drag opacity for dragged overview cards. The title-bar color manager pointer and rule palette use distinct members. Keep the distinct color and style override rows in the split appearance-rule guide alongside adaptive title-bar color-source guidance.
+Keep the resolved per-window palette alongside the adaptive bar color source and contrast sampling; use the palette in all adaptive color decisions and copy it into overview previews. Apply the resolved per-window style to layout, text and sample spans, and copy it into previews. Preserve both sets of rule fields and tests, retain scratchpad card fading, and use per-window drag opacity for dragged overview cards. The title-bar color manager pointer and rule palette use distinct members. Keep the distinct color and style override rows in the split appearance-rule guide alongside adaptive title-bar color-source guidance. The current rule branches cover title-bar colors and style plus drag opacity. Their unit cases use those fields.
 
 ### C19 — overview card caching with scratchpad dismissal
 

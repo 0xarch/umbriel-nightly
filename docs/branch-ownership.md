@@ -11,7 +11,6 @@ Upstream squashes every pull request (`d3c85928 … (#585)`), so a branch here i
 | `feat/cli-completions`                | #806 | feature | `src/cli/**`, the vocabularies completion reads                                      | units `completion` `keybind-parse` `config-load` `docs-actions`; check `session/ipc`                                                                                         |
 | `background-blur-protocol`            | #715 | feature | `ext_background_effect_v1`, surface blur regions, popup/layer plumbing               | units `blur-region` `scene-clip`; checks `protocol/background_blur*` `protocol/security_context` `effect/`; stress both blur checks                                          |
 | `floating-minimize-animation`         | #733 | feature | the minimize conceal/reveal timeline and its config block                            | units `config-load` `presentation` `animation`; checks `animation/floating_minimize` `layout/`; stress `floating_minimize`                                                   |
-| `scratchpad-close-animation`          | #742 | fix     | close snapshots inside the scratchpad tree                                           | check `animation/scratchpad_close`; stress it                                                                                                                                |
 | `fix/drag-deform-settle-crop`         | #570 | fix     | the deferred drag-release re-home and the transient walk                             | units `drag-physics` `config-load` `docs-actions`; checks `drag/` `workspace/` `transient/`; stress the three `settle_*`                                                     |
 | `feat/resize-physics`                 | —    | feature | floating resize deformation, its config block, the drag sheet                        | units `drag-physics` `config-load` `docs-actions`; checks `drag/` `animation/`                                                                                               |
 | `fix/ram-footprint`                   | —    | perf    | `umbrielfx` blur and animation offscreen-buffer lifecycle                            | units `effects`; `umbrielfx` effects binary; checks `render/` `effect/`                                                                                                      |
@@ -21,7 +20,6 @@ Upstream squashes every pull request (`d3c85928 … (#585)`), so a branch here i
 | `feat/scratchpad-drop-adopt`          | —    | feature | adopting a dropped window, and keeping a carried one out of pad state                | checks `scratchpad/drag_into_pad` `scratchpad/drag_pad_actions`; `scratchpad/` `drag/` `transient/`; stress both                                                             |
 | `fix/tiled-drag-detach-animation`     | —    | fix     | animation of remaining tiles on drag detach                                          | check and stress `animation/tiled_drag_detach`                                                                                                                               |
 | `fix/floating-drag-restore-animation` | —    | fix     | animated floating maximize and region restore, including scratchpad grab positioning | check and stress `animation/floating_drag_restore`                                                                                                                           |
-| `feat/match-is-maximized`             | —    | feature | window rule matching scheduled maximization                                          | units `config-load`, checks `rule/`                                                                                                                                          |
 
 Every branch also runs `just format-docs-check` when it touches markdown (all but #570) and `clang-format --dry-run -Werror` over its changed sources. `just lint` is not usable on this host (see Known reds), so a lint claim means `clang-tidy -p build-debug` was run directly on the changed files.
 
@@ -34,7 +32,6 @@ One writer per checkout; never reconcile in the main checkout.
 | `feat/cli-completions`         | `umbriel-repo/umbriel-806`                                |
 | `background-blur-protocol`     | `umbriel-repo/umbriel-705`                                |
 | `floating-minimize-animation`  | `umbriel-repo/umbriel-minimize-anim`                      |
-| `scratchpad-close-animation`   | `umbriel-repo/umbriel-scratchpad-close`                   |
 | `fix/drag-deform-settle-crop`  | `umbriel-repo/umbriel-570`                                |
 | `feat/scratchpad-drop-adopt`   | `umbriel-dev` (main checkout)                             |
 | `fix/overview-scratchpad-fade` | `/tmp/umv-pad2` (temporary — recreate after a reboot)     |
@@ -59,6 +56,8 @@ The thirteen collisions, all sibling pairs: `feat/resize-physics` against `float
 `feat/resize-physics` is the last of the resize family to be cut and shares a file with almost all of them, which is why `nightly` carries it as C6. Row 19 carries C11 for the same reason on the scratchpad side.
 
 ## Decision log
+
+- **2026-11-28 · 23-member replay.** Retired #742 and #917 after verifying both upstream squash merges. Retained the manifest row IDs.
 
 - **2026-11-28 · 25-member amendment.** Retired `perf/umbrielfx-tree-scale` after a regression. Nightly retains `perf/overview-local` and its scratchpad and effect-cache integration in C19.
 

@@ -32,6 +32,7 @@ namespace umbriel {
     Border,
     DimUnfocused,
     WindowsMove,
+    WindowsResize,
     Drag,
     WindowsIn,
     WindowsOut,

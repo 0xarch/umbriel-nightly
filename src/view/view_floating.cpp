@@ -26,6 +26,28 @@ extern "C" {
 #include "xwayland/xwayland.h"
 
 namespace umbriel {
+  std::array<int, 2> View::floatingRuleSize(const ResolvedWindowRule& rule, const wlr_box& usable) const {
+    const SizeHints hints = sizeHints();
+    const int border = rule.borderWidth.value_or(config().appearance.borderWidth)
+        + rule.outerBorderWidth.value_or(config().appearance.outerBorderWidth);
+    const int bar = wantsTitleBar(rule.titleBar.value_or(config().appearance.titleBar.mode))
+        ? config().appearance.titleBar.height
+        : 0;
+    int width = 0;
+    int height = 0;
+    if (rule.defaultFloatingWidthPx) {
+      width = clampWidth(*rule.defaultFloatingWidthPx, hints);
+    } else if (rule.defaultFloatingWidth && usable.width > 0) {
+      width = clampWidth(floatingFractionSize(*rule.defaultFloatingWidth, usable.width, 2 * border), hints);
+    }
+    if (rule.defaultFloatingHeightPx) {
+      height = clampHeight(*rule.defaultFloatingHeightPx, hints);
+    } else if (rule.defaultFloatingHeight && usable.height > 0) {
+      height = clampHeight(floatingFractionSize(*rule.defaultFloatingHeight, usable.height, 2 * border + bar), hints);
+    }
+    return {width, height};
+  }
+
   wlr_box View::floatingUsableArea() const {
     if (m_workspace != nullptr && m_workspace->group() != nullptr && m_workspace->group()->output() != nullptr) {
       return m_workspace->group()->output()->usableArea();
@@ -98,6 +120,9 @@ namespace umbriel {
   }
 
   FloatingPoint View::settleFloatingDrop(int x, int y) {
+    if (m_floating.anchor()) {
+      clearFloatingSizeRequest();
+    }
     const wlr_box usable = floatingUsableArea();
     const FloatingPoint settled = grabbableOrigin({x, y}, usable);
     if (settled.x != x || settled.y != y) {
@@ -195,6 +220,7 @@ namespace umbriel {
     }
     FloatingPoint origin = centeredOrigin(usable, geo.width, geo.height + titleBarHeight());
     origin.y += titleBarHeight();
+    clearFloatingSizeRequest();
     clearRegionState();
     animateTo(origin.x, origin.y);
     m_floating.rememberPositionFraction(origin, usable);
@@ -212,6 +238,7 @@ namespace umbriel {
     if (!floatingPosition) {
       return false;
     }
+    clearFloatingSizeRequest();
     clearRegionState();
     animateTo(floatingPosition->x, floatingPosition->y);
     m_floating.rememberPositionFraction(*floatingPosition, usable);
@@ -229,6 +256,7 @@ namespace umbriel {
     }
     FloatingPoint origin = {.x = layoutTargetX() + deltaX, .y = layoutTargetY() + deltaY};
     origin = clampFloatingOrigin(origin, geo, usable);
+    clearFloatingSizeRequest();
     clearRegionState();
     animateTo(origin.x, origin.y);
     m_floating.rememberPositionFraction(origin, usable);
@@ -266,6 +294,7 @@ namespace umbriel {
     if (origin.x == current.x && origin.y == current.y) {
       return false;
     }
+    clearFloatingSizeRequest();
     clearRegionState();
     animateTo(origin.x, origin.y);
     m_floating.rememberPositionFraction(origin, usable);
@@ -532,7 +561,7 @@ namespace umbriel {
   }
 
   bool View::resizeFloatingFractions(
-      const std::optional<double>& widthFraction, const std::optional<double>& heightFraction
+      const std::optional<double>& widthFraction, const std::optional<double>& heightFraction, bool animate
   ) {
     if (!m_mapped || m_tiled || currentFullscreen() || scheduledFullscreen()) {
       return false;
@@ -553,7 +582,11 @@ namespace umbriel {
     clearRegionState();
     dropMaximizedForResize();
     requestFloatingSize(width, height);
-    beginResizeAnimation(width, height);
+    if (animate) {
+      beginResizeAnimation(width, height);
+    } else {
+      cancelSizeAnimation();
+    }
     clampFloatingPositionForSize(width, height);
     return true;
   }

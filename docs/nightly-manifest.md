@@ -2,7 +2,7 @@
 
 `nightly` is rebuilt, not appended to. Reset to `upstream/main`, merge the members below in this order with `--no-ff`, then commit this file last. This file exists only on `nightly`; drop it before any upstream-facing use.
 
-The 2026-11-28 publication amendment retained 25 members from the replay on `upstream/main` at `48839a34`. The replay on `upstream/main` at `9300aa9d` has 23 members after retiring `scratchpad-close-animation` (#742, `a21c3787`) and `feat/match-is-maximized` (#917, `806b3141`), both merged upstream. Row numbers retain their publication IDs for the conflict recipes.
+The 2026-11-28 publication amendment retained 25 members from the replay on `upstream/main` at `48839a34`. The replay on `upstream/main` at `9300aa9d` has 23 members after retiring `scratchpad-close-animation` (#742, `a21c3787`) and `feat/match-is-maximized` (#917, `806b3141`), both merged upstream. Row numbers retain their publication IDs for the conflict recipes. The 23-member replay on `2ccaa789` retains the same manifest order and the standing conflict resolutions below.
 
 | #  | Branch                                | PR                    | Owner        | State             | Note                                                                                          |
 | -- | ------------------------------------- | --------------------- | ------------ | ----------------- | --------------------------------------------------------------------------------------------- |
@@ -188,6 +188,10 @@ Keep the resolved per-window palette alongside the adaptive bar color source and
 ### C19 — overview card caching with scratchpad dismissal
 
 Keep the cache for ordinary cards, including per-window drag opacity. Refresh mirrored effects on ticks while a view animates and once more after it settles to clear finished slots. Transient scratchpad cards refresh their preview clip, opacity, shadow and hit bounds on every layout. Commit scratchpad dismissal when opening settles.
+
+### C20 — blur, title-bar and drag-release fixtures
+
+Keep the upstream default `blur_ignore_alpha = 0.5`. The #715 protocol checks use transparent fixtures and set `blur_ignore_alpha = 0.0` explicitly to exercise blur regions and popup teardown. In `layout/stacking_opening_size`, sample the visible title-bar fill between its text and buttons so adaptive title text cannot contaminate the color probe. In `drag/physics_release_settle`, freeze the clock before each drag so host scheduling delays cannot invoke the solver’s stall guard before the release samples.
 
 ## Gate
 

@@ -47,7 +47,6 @@ enabled = true
 curve = "spring:1,800"
 dim = 0.8
 blur = false
-blur_strength = 1.0
 
 [animation.dialogs]
 enabled = true
@@ -77,33 +76,36 @@ Each event other than `windows_drag` also accepts `enabled`, `duration_ms`, and 
 
 ## Event tables
 
-| Table                         | Additional fields                                                   | Transition                                                 |
-| ----------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `[animation.windows_in]`      | `style`, `scale`                                                    | Window opening                                             |
-| `[animation.windows_out]`     | `style`, `scale`                                                    | Window closing                                             |
-| `[animation.windows_move]`    | none                                                                | Position during moves, reflow, maximize, and restore       |
-| `[animation.windows_resize]`  | none, and no `effect`                                               | Size during the same changes                               |
-| `[animation.windows_opacity]` | none, and no `effect`                                               | Focus changes to window-rule opacity and backdrop blur     |
-| `[animation.workspaces]`      | `style`                                                             | Workspace switching                                        |
-| `[animation.overview]`        | `workspace_curve`                                                   | Overview opening, closing, and filmstrip movement          |
-| `[animation.scratchpad]`      | `dim`, `blur`, `blur_strength`                                      | Scratchpad show and hide, and its backdrop                 |
-| `[animation.dialogs]`         | `dim`, and no `effect`                                              | Shade over a window while a modal dialog is attached to it |
-| `[animation.border]`          | none                                                                | Focus-border color                                         |
-| `[animation.dim_unfocused]`   | `dim`                                                               | Unfocused-window opacity                                   |
-| `[animation.layers]`          | none                                                                | Layer-shell map and unmap                                  |
-| `[animation.windows_drag]`    | `physics` (default `false`) plus the drag-physics tuning keys below | Drag physics                                               |
+| Table                          | Additional fields                                                   | Transition                                                 |
+| ------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `[animation.windows_in]`       | `style`, `scale`                                                    | Window opening                                             |
+| `[animation.windows_out]`      | `style`, `scale`                                                    | Window closing                                             |
+| `[animation.windows_minimize]` | `style`, `scale`, `anchor`, and no `effect`                         | Floating window minimizing and restoring                   |
+| `[animation.windows_move]`     | none                                                                | Position during moves, reflow, maximize, and restore       |
+| `[animation.windows_resize]`   | none, and no `effect`                                               | Size during the same changes                               |
+| `[animation.windows_opacity]`  | none, and no `effect`                                               | Focus changes to window-rule opacity and backdrop blur     |
+| `[animation.workspaces]`       | `style`                                                             | Workspace switching                                        |
+| `[animation.overview]`         | `workspace_curve`                                                   | Overview opening, closing, and filmstrip movement          |
+| `[animation.scratchpad]`       | `dim`, `blur`, `blur_strength`                                                       | Scratchpad show and hide, and its backdrop                 |
+| `[animation.dialogs]`          | `dim`, and no `effect`                                              | Shade over a window while a modal dialog is attached to it |
+| `[animation.border]`           | none                                                                | Focus-border color                                         |
+| `[animation.dim_unfocused]`    | `dim`                                                               | Unfocused-window opacity                                   |
+| `[animation.layers]`           | none                                                                | Layer-shell map and unmap                                  |
+| `[animation.windows_drag]`     | `physics` (default `false`) plus the drag-physics tuning keys below | Drag physics                                               |
+
+`windows_minimize` accepts `popin` or `fade`. `popin` scales the window to `scale` while it fades; `fade` leaves its geometry alone. `anchor` picks where a `popin` collapse goes: `"center"` keeps the window's own centre, `"left"` and `"right"` put the scaled box on that edge of the output's usable area at its vertical middle, and `"top_center"` and `"bottom_center"` put it on that edge at its horizontal middle. The restore plays the same timeline in reverse, so a window grows back from exactly where it left. Animation time is spent on the live window: `minimized`, `visible`, focus handoff, and taskbars change at once, while the window is still leaving. A workspace switch or an overview reopening mid-fade can therefore still draw it for the rest of the timeline. A fading window takes no pointer input. Custom effects do not apply here, because a transition animates one of the fixed event slots and minimize has none of its own.
 
 `windows_in` accepts `popin`, `zoom`, `slide`, `fade`, or `none`. `windows_out` accepts `fade`, `slide`, `popin`, or `zoom`. `workspaces` accepts `slide` or `reveal` (see [Workspace reveal](#workspace-reveal)). `scale` applies to `popin`: an opening window grows from it to full size, and a closing window shrinks toward it, while both fade.
 
 `windows_move` moves a window while `windows_resize` changes its size, so a slow move can still resize quickly. While the size animates, the window's latest frame is stretched to fit. With `windows_resize` disabled, the size changes at once while the window still moves. When the two timelines differ, a window can briefly overlap its neighbours during a reflow. Borders and shadows follow the layout's size even when the application has not redrawn yet. A tiled window that settles smaller than its tile, such as a terminal sized to whole character cells or a browser popup that sizes itself, keeps its own size and is centered in the tile, leaving a transparent margin inside its border.
 
-A client needs a few frames to redraw at a new size, so a layout change that resizes windows waits for it. The screen keeps showing every window as it was, with a newly opened window not yet visible, until each resized window has redrawn, at its new size or at a nearby size it picks itself, as terminals that size to whole character cells do. A newly opened window whose first frame does not fit its tile stays hidden the same way until it has answered its tile's size. The windows then move and resize from where they were, or, with `windows_move` disabled, appear in their final place and size in the same frame. A slow or unresponsive client is waited for at most 150 ms; a window that never redraws is shown at the size it last drew, never stretched to its tile. A window that is still resizing when another resize arrives, such as from a held resize key, continues from where it is instead of waiting again. Resizing a tile with the mouse does not wait: the tile follows the pointer and shows the window's frame as the application drew it.
+A client needs a few frames to redraw at a new size, so a layout change that resizes windows waits for it. The screen keeps showing every window as it was, with a newly opened window not yet visible, until each resized window has redrawn, at its new size or at a nearby size it picks itself, as terminals that size to whole character cells do. A newly opened window whose first frame does not fit its tile stays hidden the same way until it has answered its tile's size. The windows then move and resize from where they were, or, with `windows_move` disabled, appear in their final place and size in the same frame. A slow or unresponsive client is waited for at most 150 ms; a window that never redraws is shown at the size it last drew, never stretched to its tile. Resizing a tile with the mouse does not wait: the tile follows the pointer and shows the window's frame as the application drew it.
 
 When a tiled window closes while `windows_out` is disabled, its last frame stays on screen until the windows filling its space have redrawn, so the wallpaper never shows there.
 
 `animation.overview.workspace_curve` controls filmstrip movement after wheel, keyboard, and touchpad navigation. A released touchpad gesture keeps the speed the fingers had when its curve is a spring: `[animation.workspaces]` for the three-finger switch, `[animation.overview]` for the four-finger open and close, and `workspace_curve` for the filmstrip. Any other curve starts from rest.
 
-Scratchpad `dim` and `blur` remain active without a fade when animation is disabled. `dim` is the opacity of the black layer over the output behind a visible scratchpad; `blur` blurs it when `[appearance.blur]` is enabled, and `blur_strength` scales that blur from 0.0 to 1.0, where 1.0 is the renderer's base strength. The fade moves blur alpha alone, so strength holds steady through a show or hide unless you set it yourself.
+Scratchpad `dim` and `blur` remain active without a fade when animation is disabled. `dim` is the opacity of the black layer over the output behind a visible scratchpad; `blur` blurs it when `[appearance.blur]` is enabled.
 
 Dialogs `dim` works the same way: it is the opacity, 0.0 to 1.0 and `0.3` by default, of the black shade over a window while a modal dialog is attached to it (see [Dialogs](window-states.md#dialogs)). The shade fades in when the dialog attaches and out when it leaves, and stays without a fade when animation is disabled.
 

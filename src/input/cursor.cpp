@@ -2606,8 +2606,43 @@ namespace umbriel {
     if (m_forwardedOverlayClick.view != nullptr) {
       const double dx = m_cursor->x - m_forwardedOverlayClick.x;
       const double dy = m_cursor->y - m_forwardedOverlayClick.y;
-      if (dx * dx + dy * dy > kDoubleClickSlop * kDoubleClickSlop) {
+      auto* seat = m_server->seat()->wlr();
+      View* view = m_forwardedOverlayClick.view;
+      const bool eligible = !m_server->sessionLocked()
+          && isPassthrough()
+          && !wlr_seat_pointer_has_grab(seat)
+          && seat->drag == nullptr
+          && seat->pointer_state.button_count == 1
+          && m_clientPointerPress
+          && m_clientPointerPress->button == BTN_LEFT
+          && m_server->exclusiveKeyboardLayer() == nullptr
+          && !(m_server->overview() != nullptr && m_server->overview()->active())
+          && view->mapped()
+          && view->presented()
+          && !view->blocked()
+          && view->titleBarIsOverlay()
+          && view->titleBarVisualHeight() > 0;
+      if (!eligible) {
         m_forwardedOverlayClick = {};
+      } else if (dx * dx + dy * dy > kDoubleClickSlop * kDoubleClickSlop) {
+        const auto click = std::exchange(m_forwardedOverlayClick, {});
+        // Finish the client's press before taking ownership of the physical hold.
+        wlr_seat_pointer_notify_button(seat, timeMsec, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+        wlr_seat_pointer_notify_frame(seat);
+        m_clientPointerPress.reset();
+        m_lastOverlayClick = {};
+        clearPointerFocus();
+        if (beginMove(view, BTN_LEFT, true)) {
+          if (auto* grab = std::get_if<MoveGrab>(&m_grab)) {
+            grab->startX = click.x;
+            grab->startY = click.y;
+            grab->offsetX -= dx;
+            grab->offsetY -= dy;
+            beginDrag(*grab);
+          }
+        } else {
+          m_swallowedButtons.push_back(BTN_LEFT);
+        }
       }
     }
     if (m_overlayPress.view != nullptr && !m_overlayPress.released) {

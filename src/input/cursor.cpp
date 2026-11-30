@@ -1765,6 +1765,7 @@ namespace umbriel {
     if (press.released) {
       wlr_seat_pointer_notify_button(seat, timeMsec, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
     } else if (serial != 0) {
+      m_forwardedOverlayClick = {timeMsec, press.x, press.y, press.view};
       m_clientPointerPress = ClientPointerPress{.button = BTN_LEFT, .serial = serial, .x = press.x, .y = press.y};
     }
     processMotion(timeMsec, press.x, press.y, false);
@@ -1804,6 +1805,43 @@ namespace umbriel {
       }
     }
 
+    if (button == BTN_LEFT && state == WL_POINTER_BUTTON_STATE_RELEASED && m_forwardedOverlayClick.view != nullptr) {
+      const auto click = std::exchange(m_forwardedOverlayClick, {});
+      const double dx = m_cursor->x - click.x;
+      const double dy = m_cursor->y - click.y;
+      if (!m_server->sessionLocked() && dx * dx + dy * dy <= kDoubleClickSlop * kDoubleClickSlop) {
+        m_lastOverlayClick = {timeMsec, click.x, click.y, click.view};
+      }
+    }
+    if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
+      const auto click = std::exchange(m_lastOverlayClick, {});
+      const double dx = m_cursor->x - click.x;
+      const double dy = m_cursor->y - click.y;
+      if (button == BTN_LEFT
+          && click.view != nullptr
+          && timeMsec - click.timeMsec <= kDoubleClickMsec
+          && dx * dx + dy * dy <= kDoubleClickSlop * kDoubleClickSlop
+          && isPassthrough()
+          && !m_server->sessionLocked()
+          && m_server->exclusiveKeyboardLayer() == nullptr
+          && !wlr_seat_pointer_has_grab(m_server->seat()->wlr())
+          && !(m_server->overview() != nullptr && m_server->overview()->active())) {
+        const auto hit = m_server->ssdFrameAt(m_cursor->x, m_cursor->y);
+        if (hit
+            && hit->view == click.view
+            && hit->part == SsdFramePart::TitleBar
+            && hit->view->titleBarIsOverlay()
+            && !hit->view->blocked()) {
+          m_swallowedButtons.push_back(BTN_LEFT);
+          const bool maximized =
+              click.view->maximizedToEdges() || click.view->scheduledMaximized() || click.view->floatingMaximized();
+          click.view->setMaximizedLikeClientRequest(!maximized);
+          return;
+        }
+      }
+      m_forwardedOverlayClick = {};
+    }
+
     if (m_overlayPress.view != nullptr) {
       if (m_server->sessionLocked()) {
         if (!m_overlayPress.released) {
@@ -1814,11 +1852,16 @@ namespace umbriel {
         if (timeMsec - m_overlayPress.timeMsec >= kOverlayGestureMsec) {
           // An input event can arrive before an overdue timer is dispatched.
           forwardOverlayPress(timeMsec);
+          if (m_forwardedOverlayClick.view != nullptr) {
+            m_lastOverlayClick = m_forwardedOverlayClick;
+            m_lastOverlayClick.timeMsec = timeMsec;
+            m_forwardedOverlayClick = {};
+          }
           m_clientPointerPress.reset();
         } else {
           m_overlayPress.released = true;
           m_overlayPress.timeMsec = timeMsec;
-          wl_event_source_timer_update(m_overlayPressTimer, kOverlayGestureMsec);
+          wl_event_source_timer_update(m_overlayPressTimer, kDoubleClickMsec);
           return;
         }
       } else if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
@@ -1827,7 +1870,7 @@ namespace umbriel {
         const double dy = m_cursor->y - m_overlayPress.y;
         if (button == BTN_LEFT
             && m_overlayPress.released
-            && timeMsec - m_overlayPress.timeMsec < kOverlayGestureMsec
+            && timeMsec - m_overlayPress.timeMsec <= kDoubleClickMsec
             && hit
             && hit->view == m_overlayPress.view
             && !hit->view->blocked()
@@ -2560,6 +2603,13 @@ namespace umbriel {
   void Cursor::handleTouchFrame() { wlr_seat_touch_notify_frame(m_server->seat()->wlr()); }
 
   void Cursor::processMotion(uint32_t timeMsec, double oldX, double oldY, bool allowFocusChange) {
+    if (m_forwardedOverlayClick.view != nullptr) {
+      const double dx = m_cursor->x - m_forwardedOverlayClick.x;
+      const double dy = m_cursor->y - m_forwardedOverlayClick.y;
+      if (dx * dx + dy * dy > kDoubleClickSlop * kDoubleClickSlop) {
+        m_forwardedOverlayClick = {};
+      }
+    }
     if (m_overlayPress.view != nullptr && !m_overlayPress.released) {
       const double dx = m_cursor->x - m_overlayPress.x;
       const double dy = m_cursor->y - m_overlayPress.y;
@@ -3804,6 +3854,12 @@ namespace umbriel {
   }
 
   void Cursor::forgetView(const View* view) {
+    if (m_lastOverlayClick.view == view) {
+      m_lastOverlayClick = {};
+    }
+    if (m_forwardedOverlayClick.view == view) {
+      m_forwardedOverlayClick = {};
+    }
     if (m_overlayPress.view == view) {
       if (!m_overlayPress.released) {
         m_swallowedButtons.push_back(BTN_LEFT);

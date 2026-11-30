@@ -505,6 +505,8 @@ namespace umbriel {
       double y = 0;
       View* view = nullptr;
     } m_lastTitleBarClick;
+    TitleBarClick m_lastOverlayClick;
+    TitleBarClick m_forwardedOverlayClick;
     struct SsdButtonPress {
       View* view = nullptr;
       SsdFramePart part = SsdFramePart::None;

@@ -135,7 +135,7 @@ namespace umbriel {
       if (inButton(TitleBarButton::Minimize)) {
         return {SsdFramePart::Minimize, 0};
       }
-      return {SsdFramePart::TitleBar, 0};
+      return overlay ? SsdFramePoint{} : SsdFramePoint{SsdFramePart::TitleBar, 0};
     }
     const int outsideHeight = overlay ? 0 : h;
     if (!resizable

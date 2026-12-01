@@ -500,10 +500,10 @@ UMBRIEL_TEST(overlayButtonsAndResizeUseClientCoordinates) {
   CHECK_EQ(at(466, 14).part, SsdFramePart::Close);
   CHECK_EQ(at(444, 14).part, SsdFramePart::Maximize);
   CHECK_EQ(at(422, 14).part, SsdFramePart::Minimize);
-  CHECK_EQ(at(200, 14).part, SsdFramePart::TitleBar);
+  CHECK_EQ(at(200, 14).part, SsdFramePart::None);
   // Only the button boxes intercept input; the padding and gaps pass to the client.
-  CHECK_EQ(at(466, 1).part, SsdFramePart::TitleBar);
-  CHECK_EQ(at(455, 14).part, SsdFramePart::TitleBar);
+  CHECK_EQ(at(466, 1).part, SsdFramePart::None);
+  CHECK_EQ(at(455, 14).part, SsdFramePart::None);
   CHECK_EQ(at(200, 28).part, SsdFramePart::None);
   CHECK_EQ(at(200, -3).part, SsdFramePart::Resize);
   CHECK_EQ(at(200, -3).edges, uint32_t{WLR_EDGE_TOP});

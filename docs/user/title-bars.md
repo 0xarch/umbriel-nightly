@@ -34,7 +34,7 @@ title_bar_is_overlay = true
 
 `title_bar_is_overlay` defaults to `false` and controls placement; `title_bar` controls whether the bar is visible. Rules and config reloads update open windows.
 
-Buttons consume their clicks. Elsewhere in the overlay, a left press waits up to 100 ms: moving more than 8 logical pixels within that interval starts a window move. A press held for 100 ms is forwarded to the application with the current timestamp; the application receives subsequent motion until the pointer moves more than 8 logical pixels from the press position. Crossing that threshold sends the application a release and starts a compositor window move, including touchpad tap-and-drag. Application actions already triggered by the forwarded press remain effective. A short click waits 300 ms after release for a second press within 8 pixels. That second press toggles maximization and consumes both clicks; otherwise the first click is forwarded at its original client position. A press forwarded after the initial 100 ms also remains a double-click candidate: releasing it without moving more than 8 pixels and pressing again within 300 ms toggles maximization. The application retains the first click it already received. Other mouse buttons and scrolling pass through, and modifier-based window moves retain their usual behavior. Application drags that exceed 8 logical pixels in this area are taken over by window movement.
+Only the overlay buttons intercept pointer input and consume their clicks. Everything outside the button boxes passes directly to the application beneath the overlay, and modifier-based window moves retain their usual behavior.
 
 ## Settings
 

@@ -729,12 +729,16 @@ namespace umbriel {
     const std::optional<TitleBarMode> titleBarMode = rule.titleBar;
     const bool overlay = rule.titleBarIsOverlay.value_or(false);
     if (m_titleBarMode != titleBarMode || m_titleBarIsOverlay != overlay) {
+      const bool overlayChanged = m_titleBarIsOverlay != overlay;
       m_titleBarMode = titleBarMode;
       m_titleBarIsOverlay = overlay;
       if (m_workspace != nullptr) {
         m_workspace->markArrange();
       }
       refreshTitleBar();
+      if (overlayChanged && m_mapped) {
+        m_server->scheduleIpcWindowsEvent();
+      }
     }
     if (m_titleBarButtons != rule.titleBarButtons) {
       m_titleBarButtons = rule.titleBarButtons;

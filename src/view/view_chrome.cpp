@@ -106,11 +106,15 @@ namespace umbriel {
     if (!m_mapped) {
       return;
     }
-    const int previousHeight = m_ssdFrame != nullptr ? m_ssdFrame->reservedHeight() : 0;
-    if (previousHeight != titleBarHeight()) {
-      if (m_workspace != nullptr) {
-        m_workspace->markArrange();
-      }
+    const int previousReservedHeight = m_ssdFrame != nullptr ? m_ssdFrame->reservedHeight() : 0;
+    const int previousVisualHeight = m_ssdFrame != nullptr ? m_ssdFrame->titleBarVisualHeight() : 0;
+    const bool previousOverlay = m_ssdFrame != nullptr && m_ssdFrame->titleBarIsOverlay();
+    if (previousReservedHeight != titleBarHeight() && m_workspace != nullptr) {
+      m_workspace->markArrange();
+    }
+    if (previousReservedHeight != titleBarHeight()
+        || previousVisualHeight != titleBarVisualHeight()
+        || previousOverlay != m_titleBarIsOverlay) {
       m_server->scheduleIpcWindowsEvent();
     }
     if ((titleBarVisualHeight() > 0 || !m_tiled) && m_ssdFrame == nullptr) {

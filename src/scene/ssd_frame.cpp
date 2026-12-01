@@ -209,7 +209,7 @@ namespace umbriel {
     ++m_commitGeneration;
     // A palette bar reads nothing back and judges nothing against the edge, so a client commit cannot move what it
     // shows: the fill is the palette and the contrast rule already knows it. Skip the per-commit bookkeeping entirely.
-    if (!m_geometry.titleBarIsOverlay && colorSource() == TitleBarColorSource::Fixed) {
+    if (colorSource() == TitleBarColorSource::Fixed) {
       return;
     }
     refreshFill(true);
@@ -888,6 +888,7 @@ namespace umbriel {
   clipped_region SsdFrame::frameClip(int x, int y, int outset) const {
     outset = std::clamp(outset, 0, m_geometry.borderInset);
     const int radius = zoomed(nestedRadius(m_geometry.cornerRadius, m_geometry.borderInset - outset));
+    // Overlay bars still need the clip at radius == 0 so buttons stay inside short windows (contentHeight < h).
     if (radius <= 0 && !m_geometry.titleBarIsOverlay) {
       return {};
     }

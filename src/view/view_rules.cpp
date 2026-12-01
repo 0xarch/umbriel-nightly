@@ -736,6 +736,7 @@ namespace umbriel {
         m_workspace->markArrange();
       }
       refreshTitleBar();
+      // Covers title_bar = "off" where m_ssdFrame is null and syncSsdFrame() cannot see the previous flag.
       if (overlayChanged && m_mapped) {
         m_server->scheduleIpcWindowsEvent();
       }
